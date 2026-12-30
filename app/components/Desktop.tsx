@@ -908,16 +908,6 @@ function ProjectIcon({ kind }: { kind: string }) {
   );
 }
 
-function FolderGlyph() {
-  return (
-    <svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
-      <path d="M7 17a6 6 0 0 1 6-6h14l6 7h18a6 6 0 0 1 6 6v25a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6Z" fill="#d6b66d" />
-      <path d="M7 25h50l-5 24a6 6 0 0 1-6 5H13a6 6 0 0 1-6-6Z" fill="#f0cf83" />
-      <path d="M8 27h48" stroke="#fff0c2" strokeWidth="2" opacity=".7" />
-    </svg>
-  );
-}
-
 function ProjectsContent({ onOpenProject }: { onOpenProject: (project: (typeof projects)[number]) => void }) {
   return (
     <article className="app-content">
@@ -946,62 +936,68 @@ function ProjectsContent({ onOpenProject }: { onOpenProject: (project: (typeof p
 }
 
 function ProjectFolderWindow({ project }: { project: (typeof projects)[number] }) {
-  const [folder, setFolder] = useState<"root" | "overview" | "technologies" | "project-info">("root");
-  const folders = [
-    { id: "overview" as const, name: "Overview", hint: "Project summary" },
-    { id: "technologies" as const, name: "Tech Stack", hint: `${project.technologies.length} technologies` },
-    { id: "project-info" as const, name: "Project Info", hint: project.status },
-  ];
-
   return (
     <article className="app-content" style={{ minHeight: "100%" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 22, paddingBottom: 14, borderBottom: "1px solid rgba(255,255,255,.10)" }}>
-        <button type="button" onClick={() => setFolder("root")} disabled={folder === "root"} style={{ border: 0, background: "transparent", color: folder === "root" ? "#85859a" : "#c9c3ff", cursor: folder === "root" ? "default" : "pointer", padding: 0 }}>Projects</button>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          marginBottom: 24,
+          paddingBottom: 14,
+          borderBottom: "1px solid rgba(255,255,255,.10)",
+        }}
+      >
+        <span className="muted-text">Projects</span>
         <span className="muted-text">/</span>
-        <span className="muted-text">{project.name}</span>
-        {folder !== "root" && <><span className="muted-text">/</span><strong style={{ fontSize: 12 }}>{folders.find((item) => item.id === folder)?.name}</strong></>}
+        <strong style={{ fontSize: 12 }}>{project.name}</strong>
       </div>
 
-      {folder === "root" ? (
-        <>
-          <p className="eyebrow">PROJECT DIRECTORY</p>
-          <h1 className="editorial-heading" style={{ marginBottom: 8 }}>{project.name}</h1>
-          <p className="muted-text">Choose a folder to explore this project.</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))", gap: 16, marginTop: 28 }}>
-            {folders.map((item) => (
-              <button key={item.id} type="button" onClick={() => setFolder(item.id)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9, padding: 18, borderRadius: 14, border: "1px solid rgba(255,255,255,.09)", background: "rgba(255,255,255,.035)", color: "inherit", cursor: "pointer" }}>
-                <FolderGlyph />
-                <strong style={{ fontSize: 13 }}>{item.name}</strong>
-                <span className="muted-text" style={{ fontSize: 11 }}>{item.hint}</span>
-              </button>
+      <section>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: 18,
+            flexWrap: "wrap",
+            marginBottom: 22,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <ProjectIcon kind={project.icon} />
+            <div>
+              <p className="eyebrow" style={{ marginBottom: 7 }}>PROJECT OVERVIEW</p>
+              <h1 className="editorial-heading" style={{ margin: 0 }}>{project.name}</h1>
+              <p className="muted-text" style={{ marginTop: 7 }}>{project.subtitle}</p>
+            </div>
+          </div>
+          <span className="project-status" style={{ fontSize: 11 }}>{project.status}</span>
+        </div>
+
+        <div
+          className="education-card"
+          style={{
+            marginTop: 24,
+            padding: "20px 22px",
+            borderRadius: 14,
+          }}
+        >
+          <h2 style={{ marginTop: 0, marginBottom: 12, fontSize: 16 }}>About this project</h2>
+          <p style={{ lineHeight: 1.8, margin: 0, maxWidth: 720 }}>{project.description}</p>
+        </div>
+
+        <section style={{ marginTop: 28 }}>
+          <p className="eyebrow">TECH STACK</p>
+          <h2 className="section-heading" style={{ marginTop: 8 }}>Technologies & Tools</h2>
+          <div className="tag-list" style={{ marginTop: 16 }}>
+            {project.technologies.map((technology) => (
+              <span className="tag" key={technology}>{technology}</span>
             ))}
           </div>
-        </>
-      ) : folder === "overview" ? (
-        <section>
-          <p className="eyebrow">OVERVIEW</p>
-          <h1 className="editorial-heading">{project.subtitle}</h1>
-          <p style={{ lineHeight: 1.8, maxWidth: 680 }}>{project.description}</p>
         </section>
-      ) : folder === "technologies" ? (
-        <section>
-          <p className="eyebrow">TECH STACK</p>
-          <h1 className="editorial-heading">Technologies</h1>
-          <div className="tag-list" style={{ marginTop: 20 }}>
-            {project.technologies.map((technology) => <span className="tag" key={technology}>{technology}</span>)}
-          </div>
-        </section>
-      ) : (
-        <section>
-          <p className="eyebrow">PROJECT INFO</p>
-          <h1 className="editorial-heading">{project.name}</h1>
-          <div className="education-card" style={{ marginTop: 18 }}>
-            <strong>{project.name}</strong>
-            <span>{project.subtitle}</span>
-            <span className="muted-text">{project.status}</span>
-          </div>
-        </section>
-      )}
+
+      </section>
     </article>
   );
 }
