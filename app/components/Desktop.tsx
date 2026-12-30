@@ -3,9 +3,10 @@ import type * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type AppId = "about" | "projects" | "experience" | "skills" | "contact" | "terminal";
+type WindowId = AppId | `project:${string}`;
 
 type WindowState = {
-  id: AppId;
+  id: WindowId;
   title: string;
   x: number;
   y: number;
@@ -33,22 +34,35 @@ const appInfo: Record<AppId, { title: string; icon: string }> = {
 const projects = [
   {
     name: "FlightOps",
+    icon: "flight",
     subtitle: "Flight Operations Event Platform",
     description:
       "A full-stack event platform designed to process and manage flight-operation events. Built around a FastAPI backend, Kafka event streaming, PostgreSQL, Redis, and a React interface, with Docker supporting the development environment.",
     technologies: ["Python", "FastAPI", "Kafka", "PostgreSQL", "Redis", "React", "Docker"],
-    status: "Featured project",
+    status: "Developed",
+  },
+  {
+    name: "MLForge",
+    icon: "flight",
+    subtitle: "Autonomous ML Engineering Agent",
+    description:
+      "An AI agent that acts as an autonomous ML engineer, auditing existing machine learning projects, diagnosing performance issues, modifying implementations, conducting experiments, and validating improvements.",
+
+    technologies: ["MCP"],
+    status: "In development",
   },
   {
     name: "WasteVision",
+    icon: "vision",
     subtitle: "Waste Sorting Image Classifier",
     description:
       "A computer vision project that classifies waste images into sorting categories. Uses a VGG16-based convolutional neural network and a dataset of more than 150,000 images, achieving 96% validation accuracy.",
     technologies: ["Python", "TensorFlow", "VGG16", "CNN", "Machine Learning"],
-    status: "Featured project",
+    status: "Developed",
   },
   {
     name: "Speaker Outreach Platform",
+    icon: "speakers",
     subtitle: "Speaker Outreach Management",
     description:
       "A platform for organizing speaker outreach and communication workflows. This project is currently in development.",
@@ -57,35 +71,39 @@ const projects = [
   },
   {
     name: "FraudLens",
+    icon: "fraud",
     subtitle: "Fraud Detection Analytics",
     description:
       "A machine learning project exploring fraud detection with imbalanced datasets. Includes exploratory data analysis, SMOTE-based resampling, Random Forest modeling, and ROC-AUC evaluation.",
     technologies: ["Python", "Pandas", "Scikit-learn", "SMOTE", "Random Forest"],
-    status: "Project",
+    status: "Developed",
   },
   {
     name: "Medical Image Classification",
+    icon: "medical",
     subtitle: "Deep Learning for Medical Imaging",
     description:
       "A computer vision project focused on classifying medical images using deep learning techniques.",
     technologies: ["Python", "Deep Learning", "Computer Vision"],
-    status: "Project",
+    status: "Developed",
   },
   {
     name: "Intraoperative Physiological Event Intelligence",
+    icon: "signals",
     subtitle: "Physiological Event Analysis",
     description:
       "A project exploring the analysis of physiological events and the use of data-driven methods to identify meaningful patterns in clinical data.",
     technologies: ["Python", "Data Analysis", "Machine Learning"],
-    status: "Project",
+    status: "Developed",
   },
   {
     name: "MedKnowledge AI",
+    icon: "knowledge",
     subtitle: "Medical Knowledge RAG Assistant",
     description:
       "A retrieval-augmented generation assistant designed to make medical knowledge easier to search and explore. Built using a retrieval pipeline, embeddings, a vector database, and an application interface.",
     technologies: ["Python", "LangChain", "Hugging Face", "ChromaDB", "FastAPI", "Streamlit"],
-    status: "Project",
+    status: "Developed",
   },
 ];
 
@@ -288,7 +306,7 @@ function SocialIcon({ type }: { type: "mail" | "github" | "linkedin" }) {
 export default function Desktop() {
   const [windows, setWindows] = useState<WindowState[]>([]);
   const [topZIndex, setTopZIndex] = useState(10);
-  const [activeWindow, setActiveWindow] = useState<AppId | null>(null);
+  const [activeWindow, setActiveWindow] = useState<WindowId | null>(null);
   const [time, setTime] = useState("");
   const [terminalInput, setTerminalInput] = useState("");
   const [terminalHistory, setTerminalHistory] = useState<TerminalLine[]>([
@@ -299,7 +317,7 @@ export default function Desktop() {
 
   const terminalHistoryRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
-    id: AppId;
+    id: WindowId;
     offsetX: number;
     offsetY: number;
   } | null>(null);
@@ -365,12 +383,39 @@ export default function Desktop() {
     [topZIndex]
   );
 
-  const closeWindow = (id: AppId) => {
+  const openProject = useCallback((project: (typeof projects)[number]) => {
+    const id = `project:${project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` as WindowId;
+    setTopZIndex((current) => current + 1);
+    setWindows((current) => {
+      const existing = current.find((item) => item.id === id);
+      if (existing) {
+        return current.map((item) => item.id === id
+          ? { ...item, minimized: false, zIndex: topZIndex + 1 }
+          : item);
+      }
+      const width = 740;
+      const height = 570;
+      return [...current, {
+        id,
+        title: project.name,
+        x: Math.max(24, (window.innerWidth - width) / 2 + 24),
+        y: Math.max(58, (window.innerHeight - height) / 2 - 5),
+        width,
+        height,
+        zIndex: topZIndex + 1,
+        minimized: false,
+        maximized: false,
+      }];
+    });
+    setActiveWindow(id);
+  }, [topZIndex]);
+
+  const closeWindow = (id: WindowId) => {
     setWindows((current) => current.filter((item) => item.id !== id));
     setActiveWindow((current) => (current === id ? null : current));
   };
 
-  const minimizeWindow = (id: AppId) => {
+  const minimizeWindow = (id: WindowId) => {
     setWindows((current) =>
       current.map((item) =>
         item.id === id ? { ...item, minimized: true } : item
@@ -379,7 +424,7 @@ export default function Desktop() {
     setActiveWindow(null);
   };
 
-  const maximizeWindow = (id: AppId) => {
+  const maximizeWindow = (id: WindowId) => {
     setWindows((current) =>
       current.map((item) =>
         item.id === id ? { ...item, maximized: !item.maximized } : item
@@ -388,7 +433,7 @@ export default function Desktop() {
     setActiveWindow(id);
   };
 
-  const focusWindow = (id: AppId) => {
+  const focusWindow = (id: WindowId) => {
     setTopZIndex((current) => current + 1);
     setWindows((current) =>
       current.map((item) =>
@@ -398,7 +443,7 @@ export default function Desktop() {
     setActiveWindow(id);
   };
 
-  const startDrag = (event: React.PointerEvent<HTMLDivElement>, id: AppId) => {
+  const startDrag = (event: React.PointerEvent<HTMLDivElement>, id: WindowId) => {
     if ((event.target as HTMLElement).closest("button")) return;
 
     const win = windows.find((item) => item.id === id);
@@ -448,6 +493,7 @@ export default function Desktop() {
 
     switch (command) {
       case "help":
+      case "?":
         output = [
           "Available commands:",
           "",
@@ -457,8 +503,11 @@ export default function Desktop() {
           "  projects    Open the Projects app",
           "  experience  Open the Experience app",
           "  skills      Show technical skills",
+          "  education   Show education information",
           "  contact     Open the Contact app",
           "  clear       Clear the terminal",
+          "",
+          "Tip: Commands are not case-sensitive.",
           "",
         ];
         break;
@@ -494,6 +543,16 @@ export default function Desktop() {
           "Frameworks: React, Next.js, Node.js, FastAPI, PyTorch, TensorFlow, LangChain",
           "Tools: Git, Docker, PostgreSQL, Redis, Kafka, Linux, ROS2, Unity3D",
           "Areas: AI/ML, Data Engineering, Full-Stack Development, Computer Vision, Robotics",
+          "",
+        ];
+        break;
+
+      case "education":
+        output = [
+          "The Ohio State University",
+          "Honors B.S. in Computer Science and Engineering",
+          "Minors: Psychology and Statistics",
+          "Expected graduation: May 2028",
           "",
         ];
         break;
@@ -641,7 +700,12 @@ export default function Desktop() {
               }
             >
               {win.id === "about" && <AboutContent />}
-              {win.id === "projects" && <ProjectsContent />}
+              {win.id === "projects" && <ProjectsContent onOpenProject={openProject} />}
+              {typeof win.id === "string" && win.id.startsWith("project:") && (
+                <ProjectFolderWindow
+                  project={projects.find((project) => `project:${project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` === win.id)!}
+                />
+              )}
               {win.id === "experience" && <ExperienceContent />}
               {win.id === "skills" && <SkillsContent />}
               {win.id === "contact" && <ContactContent />}
@@ -764,65 +828,180 @@ function AboutContent() {
   );
 }
 
-function ProjectsContent() {
-  const [expandedProject, setExpandedProject] = useState<string | null>(
-    projects[0].name
-  );
+function ProjectIcon({ kind }: { kind: string }) {
+  const common = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2.2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
 
+  const artwork: Record<string, React.ReactNode> = {
+    flight: (
+      <g {...common}>
+        <path d="M32 8 37 27 55 38 54 43 36 38 34 52 42 57 42 60 32 56 22 60 22 57 30 52 28 38 10 43 9 38 27 27Z" />
+      </g>
+    ),
+    vision: (
+      <g {...common}>
+        <path d="M8 32s8.5-15 24-15 24 15 24 15-8.5 15-24 15S8 32 8 32Z" />
+        <circle cx="32" cy="32" r="8" />
+        <circle cx="32" cy="32" r="2" fill="currentColor" />
+      </g>
+    ),
+    speakers: (
+      <g {...common}>
+        <circle cx="24" cy="22" r="8" />
+        <circle cx="43" cy="25" r="6" />
+        <path d="M9 51c1-10 6-15 15-15s14 5 15 15M37 39c8-3 16 2 18 11" />
+        <path d="M29 8v-4M44 9l3-4M53 18l5-2" />
+      </g>
+    ),
+    fraud: (
+      <g {...common}>
+        <path d="M32 7 52 15v14c0 13-8 22-20 28C20 51 12 42 12 29V15Z" />
+        <path d="m22 32 7 7 14-16" />
+      </g>
+    ),
+    medical: (
+      <g {...common}>
+        <rect x="11" y="11" width="42" height="42" rx="9" />
+        <path d="M32 20v24M20 32h24" />
+      </g>
+    ),
+    signals: (
+      <g {...common}>
+        <path d="M8 34h9l6-16 10 29 7-20 5 7h11" />
+        <path d="M12 12h40M12 52h40" opacity=".35" />
+      </g>
+    ),
+    knowledge: (
+      <g {...common}>
+        <path d="M10 14c9-4 16-2 22 3v34c-6-5-13-7-22-3ZM54 14c-9-4-16-2-22 3v34c6-5 13-7 22-3Z" />
+        <path d="M17 24h8M17 31h8M39 24h8M39 31h8" />
+      </g>
+    ),
+  };
+
+  return (
+    <div
+      className="project-app-icon"
+      aria-hidden="true"
+      style={{
+        width: 68,
+        height: 68,
+        borderRadius: 19,
+        display: "grid",
+        placeItems: "center",
+        color: "#e9e8ff",
+        background:
+          "linear-gradient(145deg, rgba(123, 112, 220, .30), rgba(69, 76, 132, .16))",
+        border: "1px solid rgba(205, 201, 255, .18)",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,.12)",
+      }}
+    >
+      <svg viewBox="0 0 64 64" width="42" height="42">
+        {artwork[kind] ?? artwork.knowledge}
+      </svg>
+    </div>
+  );
+}
+
+function FolderGlyph() {
+  return (
+    <svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
+      <path d="M7 17a6 6 0 0 1 6-6h14l6 7h18a6 6 0 0 1 6 6v25a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6Z" fill="#d6b66d" />
+      <path d="M7 25h50l-5 24a6 6 0 0 1-6 5H13a6 6 0 0 1-6-6Z" fill="#f0cf83" />
+      <path d="M8 27h48" stroke="#fff0c2" strokeWidth="2" opacity=".7" />
+    </svg>
+  );
+}
+
+function ProjectsContent({ onOpenProject }: { onOpenProject: (project: (typeof projects)[number]) => void }) {
   return (
     <article className="app-content">
       <p className="eyebrow">SELECTED WORK</p>
       <h1 className="editorial-heading">Projects</h1>
-      <p className="muted-text">
-        A collection of things I’ve built, explored, and am currently working on.
-        Select a project to learn more.
-      </p>
-
-      <div className="project-list">
-        {projects.map((project, index) => {
-          const expanded = expandedProject === project.name;
-
-          return (
-            <div className="project-card" key={project.name}>
-              <button
-                className="project-card-button"
-                onClick={() =>
-                  setExpandedProject(expanded ? null : project.name)
-                }
-                aria-expanded={expanded}
-              >
-                <span className="project-number">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span className="project-title-group">
-                  <strong>{project.name}</strong>
-                  <span>{project.subtitle}</span>
-                </span>
-                <span className="project-status">{project.status}</span>
-                <span className={`project-chevron ${expanded ? "rotated" : ""}`}>
-                  ⌄
-                </span>
-              </button>
-
-              {expanded && (
-                <div className="project-details">
-                  <p>{project.description}</p>
-                  <div className="tag-list">
-                    {project.technologies.map((technology) => (
-                      <span className="tag" key={technology}>
-                        {technology}
-                      </span>
-                    ))}
-                  </div>
-                  <span className="github-placeholder">
-                    GitHub link coming soon
-                  </span>
-                </div>
-              )}
-            </div>
-          );
-        })}
+      <p className="muted-text">A collection of things I’ve built, explored, and am currently working on. Select a project to open it.</p>
+      <div className="project-app-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))", gap: 18, marginTop: 28 }}>
+        {projects.map((project) => (
+          <button
+            type="button"
+            className="project-app-launcher"
+            key={project.name}
+            onClick={() => onOpenProject(project)}
+            aria-label={`Open ${project.name}`}
+            style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 10px", border: "1px solid rgba(255,255,255,.09)", borderRadius: 15, background: "rgba(255,255,255,.035)", color: "inherit", cursor: "pointer", textAlign: "center" }}
+          >
+            <ProjectIcon kind={project.icon} />
+            <strong style={{ fontSize: 13, lineHeight: 1.35 }}>{project.name}</strong>
+            <span className="muted-text" style={{ fontSize: 11, lineHeight: 1.4 }}>{project.subtitle}</span>
+            <span className="project-status" style={{ fontSize: 10 }}>{project.status}</span>
+          </button>
+        ))}
       </div>
+    </article>
+  );
+}
+
+function ProjectFolderWindow({ project }: { project: (typeof projects)[number] }) {
+  const [folder, setFolder] = useState<"root" | "overview" | "technologies" | "project-info">("root");
+  const folders = [
+    { id: "overview" as const, name: "Overview", hint: "Project summary" },
+    { id: "technologies" as const, name: "Tech Stack", hint: `${project.technologies.length} technologies` },
+    { id: "project-info" as const, name: "Project Info", hint: project.status },
+  ];
+
+  return (
+    <article className="app-content" style={{ minHeight: "100%" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 22, paddingBottom: 14, borderBottom: "1px solid rgba(255,255,255,.10)" }}>
+        <button type="button" onClick={() => setFolder("root")} disabled={folder === "root"} style={{ border: 0, background: "transparent", color: folder === "root" ? "#85859a" : "#c9c3ff", cursor: folder === "root" ? "default" : "pointer", padding: 0 }}>Projects</button>
+        <span className="muted-text">/</span>
+        <span className="muted-text">{project.name}</span>
+        {folder !== "root" && <><span className="muted-text">/</span><strong style={{ fontSize: 12 }}>{folders.find((item) => item.id === folder)?.name}</strong></>}
+      </div>
+
+      {folder === "root" ? (
+        <>
+          <p className="eyebrow">PROJECT DIRECTORY</p>
+          <h1 className="editorial-heading" style={{ marginBottom: 8 }}>{project.name}</h1>
+          <p className="muted-text">Choose a folder to explore this project.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))", gap: 16, marginTop: 28 }}>
+            {folders.map((item) => (
+              <button key={item.id} type="button" onClick={() => setFolder(item.id)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9, padding: 18, borderRadius: 14, border: "1px solid rgba(255,255,255,.09)", background: "rgba(255,255,255,.035)", color: "inherit", cursor: "pointer" }}>
+                <FolderGlyph />
+                <strong style={{ fontSize: 13 }}>{item.name}</strong>
+                <span className="muted-text" style={{ fontSize: 11 }}>{item.hint}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : folder === "overview" ? (
+        <section>
+          <p className="eyebrow">OVERVIEW</p>
+          <h1 className="editorial-heading">{project.subtitle}</h1>
+          <p style={{ lineHeight: 1.8, maxWidth: 680 }}>{project.description}</p>
+        </section>
+      ) : folder === "technologies" ? (
+        <section>
+          <p className="eyebrow">TECH STACK</p>
+          <h1 className="editorial-heading">Technologies</h1>
+          <div className="tag-list" style={{ marginTop: 20 }}>
+            {project.technologies.map((technology) => <span className="tag" key={technology}>{technology}</span>)}
+          </div>
+        </section>
+      ) : (
+        <section>
+          <p className="eyebrow">PROJECT INFO</p>
+          <h1 className="editorial-heading">{project.name}</h1>
+          <div className="education-card" style={{ marginTop: 18 }}>
+            <strong>{project.name}</strong>
+            <span>{project.subtitle}</span>
+            <span className="muted-text">{project.status}</span>
+          </div>
+        </section>
+      )}
     </article>
   );
 }
@@ -1026,6 +1205,9 @@ function TerminalContent({
       <div
         className="terminal-history"
         ref={historyRef}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"
         style={{
           flex: "1 1 auto",
           minHeight: 0,
@@ -1067,6 +1249,7 @@ function TerminalContent({
         </label>
         <input
           id="terminal-input"
+          autoFocus
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
